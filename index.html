@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gauchiste ou Droitard ?</title>
+<meta name="description" content="Une photo, un nom : de gauche ou de droite ?">
+<style>
+:root{--env:#b9c7cf;--env2:#a7b7c1;--ink:#1d2429;--papier:#fdfcf7;--trait:#d8d5c8;--g:#c8202f;--d:#1f4e9e;--doux:#5b666d}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ background:repeating-linear-gradient(118deg,transparent 0 7px,rgba(255,255,255,.09) 7px 8px),var(--env)}
+h1,h2,.gros,.btn,.tampon{font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;font-weight:800}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px}
+h1{font-size:clamp(23px,6.4vw,36px);line-height:1;margin:0}
+h1 .a{color:var(--g)}h1 .b{color:var(--d)}
+.langues{display:flex;gap:8px;flex:none}
+.langues button{background:none;border:2px solid transparent;border-radius:5px;padding:3px;line-height:0;opacity:.5}
+.langues button[aria-pressed=true]{border-color:var(--ink);opacity:1}
+.langues svg{width:33px;height:22px;display:block;border-radius:2px}
+main{max-width:592px;margin:0 auto;padding:2px 16px 24px}
+#score{display:flex;justify-content:space-between;font-weight:600;font-variant-numeric:tabular-nums;margin:0 2px 8px;min-height:24px}
+.bulletin{background:var(--papier);border:1px solid var(--trait);box-shadow:0 2px 0 var(--env2),0 14px 30px rgba(29,36,41,.18);padding:20px;position:relative}
+h2{font-size:32px;line-height:1.05;margin:0;text-wrap:balance}
+.btn{border:0;color:#fff;font-size:25px;padding:15px 10px;border-radius:4px;box-shadow:0 4px 0 rgba(0,0,0,.28);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn.g{background:var(--g)}.btn.d{background:var(--d)}.btn.n{background:var(--ink);width:100%}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.photo{position:relative;height:min(50vh,430px);background:#e6e3d8;overflow:hidden;margin-bottom:14px}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.attente{height:min(66vh,560px);display:grid;place-content:center;text-align:center;gap:16px}
+.tampon{position:absolute;top:36px;right:16px;border:5px solid;border-radius:6px;padding:2px 12px;font-size:36px;transform:rotate(-9deg);background:rgba(253,252,247,.9);animation:toc .22s ease-out}
+@keyframes toc{from{transform:rotate(-9deg) scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tampon{animation:none}.btn{transition:none}}
+.verdict{font-weight:700;margin:0 0 6px}
+.etiq{display:inline-block;color:#fff;padding:1px 9px;border-radius:3px;font-size:14px;font-weight:600;margin:8px 0}
+.bio{margin:6px 0 10px}
+.petit{font-size:14px;color:var(--doux)}.petit a{color:var(--ink)}
+footer{max-width:592px;margin:0 auto;padding:0 18px 24px;text-align:center}
+</style>
+</head>
+<body>
+<header><h1 id="titre"></h1>
+<div class="langues">
+<button data-l="fr" aria-label="Français"><svg viewBox="0 0 3 2" aria-hidden="true"><path fill="#fff" d="M0 0h3v2H0z"/><path fill="#0b2a82" d="M0 0h1v2H0z"/><path fill="#e1202e" d="M2 0h1v2H2z"/></svg></button>
+<button data-l="en" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg></button>
+</div></header>
+<main><div id="score"></div><div id="app" aria-live="polite"></div></main>
+<footer class="petit" id="pied"></footer>
+<script>
+"use strict";
+/* Fiches ecrites a la main. w : titre de la page Wikipedia en anglais ; c : G ou D ; fr/en : [etiquette, explication].
+   Pour en ajouter sans toucher a ce fichier : data/fiches.json (meme format). */
+const MAIN = [
+{"w": "Curtis Yarvin", "nom": "Curtis Yarvin", "c": "D", "fr": ["Néoréaction", "Cheveux longs, blouson en cuir, développeur : tout pour finir en AG. Sous le pseudo Mencius Moldbug, il a pourtant fondé avec Nick Land la « néoréaction » (Dark Enlightenment), qui veut remplacer la démocratie par une sorte d'État-entreprise dirigé par un PDG."], "en": ["Neoreaction", "Long hair, leather jacket, software developer: clearly on his way to a sit-in. Yet under the pen name Mencius Moldbug he founded, with Nick Land, the “neoreactionary” movement (Dark Enlightenment), which wants to replace democracy with a kind of corporate state run by a CEO."]},
+{"w": "Nick Land", "nom": "Nick Land", "c": "D", "fr": ["Accélérationnisme de droite", "Philosophe anglais, ancien universitaire de Warwick nourri à Deleuze et à la cyberculture. Il théorise ensuite les « Lumières sombres », texte phare de la néoréaction, résolument hostile à la démocratie et à l'égalité."], "en": ["Right-wing accelerationism", "English philosopher and former Warwick academic raised on Deleuze and cyberculture. He later wrote “The Dark Enlightenment”, a founding text of neoreaction, firmly hostile to democracy and equality."]},
+{"w": "Hans-Hermann Hoppe", "nom": "Hans-Hermann Hoppe", "c": "D", "fr": ["Paléolibertarien", "Économiste de l'école autrichienne et anarcho-capitaliste. Dans « Démocratie, le dieu qui a échoué », il explique qu'à tout prendre, la monarchie est un moindre mal."], "en": ["Paleolibertarian", "Austrian School economist and anarcho-capitalist. In “Democracy: The God That Failed”, he argues that monarchy is, all things considered, the lesser evil."]},
+{"w": "Murray Rothbard", "nom": "Murray Rothbard", "c": "D", "fr": ["Anarcho-capitaliste", "Économiste à nœud papillon et théoricien de l'anarcho-capitalisme : plus d'État du tout, tout au marché, police et tribunaux compris."], "en": ["Anarcho-capitalist", "Bow-tied economist and theorist of anarcho-capitalism: no state at all, everything to the market, police and courts included."]},
+{"w": "Russell Kirk", "nom": "Russell Kirk", "c": "D", "fr": ["Conservatisme traditionaliste", "Son livre « The Conservative Mind » (1953) a donné une généalogie intellectuelle au conservatisme américain. Il écrivait aussi des histoires de fantômes."], "en": ["Traditionalist conservatism", "His book “The Conservative Mind” (1953) gave American conservatism an intellectual family tree. He also wrote ghost stories."]},
+{"w": "Roger Scruton", "nom": "Roger Scruton", "c": "D", "fr": ["Philosophe conservateur", "Spécialiste d'esthétique, il a fondé la revue conservatrice The Salisbury Review. Il raconte avoir basculé à droite en regardant Mai 68 depuis Paris."], "en": ["Conservative philosopher", "A specialist in aesthetics, he was founding editor of the conservative Salisbury Review. He said he turned right while watching the May 1968 riots in Paris."]},
+{"w": "Nicolás Gómez Dávila", "nom": "Nicolás Gómez Dávila", "c": "D", "fr": ["Réactionnaire assumé", "Surnommé le « Nietzsche des Andes ». Ce Colombien a passé sa vie dans sa bibliothèque à écrire des aphorismes contre le monde moderne, en revendiquant le mot « réactionnaire »."], "en": ["Proud reactionary", "Nicknamed the “Nietzsche of the Andes”. This Colombian spent his life in his library writing aphorisms against the modern world, and claimed the word “reactionary” for himself."]},
+{"w": "Alain de Benoist", "nom": "Alain de Benoist", "c": "D", "fr": ["Nouvelle Droite", "Cofondateur du GRECE et principal théoricien de la Nouvelle Droite, inspirée par la Révolution conservatrice allemande. Il cite aussi volontiers des auteurs de gauche, ce qui complique la partie."], "en": ["French New Right", "Founding member of GRECE and leading theorist of the French New Right, inspired by Germany's Conservative Revolution. He also happily quotes left-wing authors, which does not help you."]},
+{"w": "Phyllis Schlafly", "nom": "Phyllis Schlafly", "c": "D", "fr": ["Conservatisme religieux", "Avocate et militante, elle a mené aux États-Unis la campagne victorieuse contre l'Equal Rights Amendment, qui devait inscrire l'égalité des sexes dans la Constitution."], "en": ["Religious conservatism", "Attorney and activist who led the successful campaign against the Equal Rights Amendment, which would have written equality of the sexes into the US Constitution."]},
+{"w": "Paul Gottfried", "nom": "Paul Gottfried", "c": "D", "fr": ["Paléoconservateur", "Historien des idées et rédacteur en chef du magazine paléoconservateur Chronicles. Il reproche aux néoconservateurs de ne pas être de vrais conservateurs."], "en": ["Paleoconservative", "Historian of ideas and editor-in-chief of the paleoconservative magazine Chronicles. His complaint about neoconservatives: they are not really conservative."]},
+{"w": "Adrian Vermeule", "nom": "Adrian Vermeule", "c": "D", "fr": ["Intégralisme catholique", "Professeur de droit constitutionnel à Harvard. Il défend le « constitutionnalisme du bien commun » et l'intégralisme, qui veut ordonner l'État à une conception catholique du bien."], "en": ["Catholic integralism", "Professor of constitutional law at Harvard. He advocates “common good constitutionalism” and integralism, which would order the state towards a Catholic idea of the good."]},
+{"w": "Jacques Bainville", "nom": "Jacques Bainville", "c": "D", "fr": ["Action française", "Historien et journaliste monarchiste, pilier de l'Action française. Il est resté célèbre pour avoir annoncé dès 1920 les conséquences politiques du traité de Versailles."], "en": ["Action française", "Monarchist historian and journalist, a pillar of Action française. Still famous for spelling out, as early as 1920, the political consequences of the Treaty of Versailles."]},
+{"w": "Yoram Hazony", "nom": "Yoram Hazony", "c": "D", "fr": ["National-conservatisme", "Philosophe et bibliste israélo-américain, auteur des « Vertus du nationalisme ». Il préside la fondation Edmund Burke, qui organise les conférences national-conservatrices."], "en": ["National conservatism", "Israeli-American philosopher and Bible scholar, author of “The Virtue of Nationalism”. He chairs the Edmund Burke Foundation, which runs the National Conservatism conferences."]},
+{"w": "David Horowitz", "nom": "David Horowitz", "c": "D", "fr": ["Ex-Nouvelle Gauche", "Fils de communistes et figure de la Nouvelle Gauche des années 1960 au magazine Ramparts, il vire ensuite conservateur et passe le reste de sa vie à combattre ses anciens camarades."], "en": ["Former New Leftist", "The son of communists and a New Left figure of the 1960s at Ramparts magazine, he then turned conservative and spent the rest of his life fighting his old comrades."]},
+{"w": "Whittaker Chambers", "nom": "Whittaker Chambers", "c": "D", "fr": ["Ex-espion soviétique", "Membre du Parti communiste puis espion pour Moscou, il rompt, dénonce Alger Hiss et devient une icône de la droite américaine avec son autobiographie « Witness »."], "en": ["Former Soviet spy", "A Communist Party member, then a spy for Moscow, he broke away, denounced Alger Hiss and became an icon of the American right with his autobiography “Witness”."]},
+{"w": "Irving Kristol", "nom": "Irving Kristol", "c": "D", "fr": ["Néoconservateur", "Trotskiste dans sa jeunesse, puis « parrain du néoconservatisme ». Sa définition : un néoconservateur est un homme de gauche agressé par la réalité."], "en": ["Neoconservative", "A Trotskyist in his youth, then the “godfather of neoconservatism”. His definition: a neoconservative is a liberal who has been mugged by reality."]},
+{"w": "James Burnham", "nom": "James Burnham", "c": "D", "fr": ["Ex-trotskiste", "Proche de Trotski dans les années 1930, il rompt avec lui, écrit « L'Ère des organisateurs », puis devient un pilier de la revue conservatrice National Review."], "en": ["Former Trotskyist", "Close to Trotsky in the 1930s, he broke with him, wrote “The Managerial Revolution”, then became a pillar of the conservative magazine National Review."]},
+{"w": "Michael Oakeshott", "nom": "Michael Oakeshott", "c": "D", "fr": ["Conservateur sceptique", "Philosophe anglais, auteur de l'essai « On Being Conservative ». Pour lui, le conservatisme est moins un programme qu'un tempérament : préférer ce qui est familier à l'inconnu."], "en": ["Sceptical conservative", "English philosopher, author of the essay “On Being Conservative”. For him conservatism is less a programme than a temperament: preferring the familiar to the unknown."]},
+{"w": "Justin Raimondo", "nom": "Justin Raimondo", "c": "D", "fr": ["Paléolibertarien", "Militant contre la guerre, ouvertement homosexuel, animateur du site Antiwar.com. Raté : il se définissait lui-même comme « conservateur-paléo-libertarien »."], "en": ["Paleolibertarian", "Anti-war campaigner, openly gay, driving force behind the website Antiwar.com. Gotcha: he described himself as a “conservative-paleo-libertarian”."]},
+{"w": "Jean Raspail", "nom": "Jean Raspail", "c": "D", "fr": ["Royaliste", "Explorateur et romancier, consul général autoproclamé de Patagonie. Royaliste, il est surtout l'auteur du « Camp des saints » (1973), roman culte de l'extrême droite sur l'immigration."], "en": ["Royalist", "Explorer, novelist and self-appointed consul general of Patagonia. A royalist, best known for “The Camp of the Saints” (1973), a cult novel about immigration on the far right."]},
+{"w": "Norman Podhoretz", "nom": "Norman Podhoretz", "c": "D", "fr": ["Néoconservateur", "À la tête de la revue Commentary, il l'ancre d'abord à gauche, puis la fait glisser vers la droite et en fait un organe majeur du néoconservatisme."], "en": ["Neoconservative", "As editor of Commentary he first moved the magazine left, then steered it right and made it a flagship of neoconservatism."]},
+{"w": "Frank Meyer (political philosopher)", "nom": "Frank Meyer", "c": "D", "fr": ["Fusionnisme", "Ancien militant communiste, il devient le théoricien du « fusionnisme », l'alliance des libertariens et des traditionalistes au sein de la droite américaine."], "en": ["Fusionism", "A former communist activist, he became the theorist of “fusionism”, the alliance of libertarians and traditionalists within the American right."]},
+{"w": "Phillip Blond", "nom": "Phillip Blond", "c": "D", "fr": ["« Red Tory »", "Théologien anglican et directeur du think tank ResPublica. Son livre « Red Tory » marie conservatisme social et critique du capitalisme : le piège parfait pour ce jeu."], "en": ["“Red Tory”", "Anglican theologian and director of the think tank ResPublica. His book “Red Tory” weds social conservatism to a critique of capitalism: a trap made for this game."]},
+{"w": "Rod Dreher", "nom": "Rod Dreher", "c": "D", "fr": ["Conservatisme chrétien", "Barbe et lunettes de libraire bio, il a d'ailleurs défendu les « crunchy cons », ces conservateurs amateurs de légumes du marché. Auteur du « Pari bénédictin »."], "en": ["Christian conservatism", "Beard and glasses of an organic bookseller. He did in fact champion the “crunchy cons”, conservatives with a taste for farmers' markets. Author of “The Benedict Option”."]},
+{"w": "Olavo de Carvalho", "nom": "Olavo de Carvalho", "c": "D", "fr": ["Maître à penser bolsonariste", "Ancien astrologue et philosophe autodidacte, il est devenu depuis les États-Unis l'un des inspirateurs de la droite de Jair Bolsonaro."], "en": ["Bolsonarist guru", "A former astrologer and self-taught philosopher who, from the United States, became one of the inspirations of Jair Bolsonaro's right."]},
+{"w": "Götz Kubitschek", "nom": "Götz Kubitschek", "c": "D", "fr": ["Neue Rechte", "Éditeur allemand installé dans un manoir de village en Saxe-Anhalt. Sa maison Antaios est un des centres intellectuels de la Nouvelle Droite allemande."], "en": ["Neue Rechte", "German publisher settled in a village manor in Saxony-Anhalt. His publishing house, Antaios, is one of the intellectual hubs of the German New Right."]},
+{"w": "Martin Sellner", "nom": "Martin Sellner", "c": "D", "fr": ["Mouvement identitaire", "Lunettes et look d'étudiant en design : c'est le fondateur du Mouvement identitaire autrichien, et le promoteur le plus connu de l'idée de « remigration »."], "en": ["Identitarian movement", "Glasses and the look of a design student: he co-founded Austria's Identitarian Movement and is the best-known promoter of “remigration”."]},
+{"w": "Christopher Rufo", "nom": "Christopher Rufo", "c": "D", "fr": ["Activiste conservateur", "Ancien documentariste. Il a fait de la « critical race theory » une cible nationale de la droite américaine, et le revendique ouvertement comme une stratégie."], "en": ["Conservative activist", "A former documentary maker who turned critical race theory into a national target of the American right, and openly calls it a strategy."]},
+{"w": "Murray Bookchin", "nom": "Murray Bookchin", "c": "G", "fr": ["Écologie sociale", "Ancien ouvrier, théoricien de l'écologie sociale et du municipalisme libertaire. Ses écrits ont influencé Abdullah Öcalan et, par lui, l'expérience kurde du Rojava."], "en": ["Social ecology", "Former factory worker, theorist of social ecology and libertarian municipalism. His writings influenced Abdullah Öcalan and, through him, the Kurdish experiment in Rojava."]},
+{"w": "David Graeber", "nom": "David Graeber", "c": "G", "fr": ["Anthropologue anarchiste", "Auteur de « Dette » et de « Bullshit Jobs », très impliqué dans Occupy Wall Street. Il n'aimait pas être appelé « l'anthropologue anarchiste ». C'est raté."], "en": ["Anarchist anthropologist", "Author of “Debt” and “Bullshit Jobs”, heavily involved in Occupy Wall Street. He disliked being called “the anarchist anthropologist”. Sorry."]},
+{"w": "Mark Fisher", "nom": "Mark Fisher", "c": "G", "fr": ["Réalisme capitaliste", "Critique musical et blogueur sous le nom de k-punk. Son livre « Le Réalisme capitaliste » cherche pourquoi il est plus facile d'imaginer la fin du monde que celle du capitalisme."], "en": ["Capitalist realism", "Music critic and blogger known as k-punk. His book “Capitalist Realism” asks why it is easier to imagine the end of the world than the end of capitalism."]},
+{"w": "Cornelius Castoriadis", "nom": "Cornelius Castoriadis", "c": "G", "fr": ["Socialisme ou Barbarie", "Économiste à l'OCDE le jour, révolutionnaire sous pseudonyme la nuit. Il cofonde le groupe Socialisme ou Barbarie et fait de l'autonomie le centre de sa philosophie."], "en": ["Socialisme ou Barbarie", "OECD economist by day, pseudonymous revolutionary by night. He co-founded the group Socialisme ou Barbarie and put autonomy at the heart of his philosophy."]},
+{"w": "Daniel Guérin", "nom": "Daniel Guérin", "c": "G", "fr": ["Communisme libertaire", "Écrivain anticolonialiste et pionnier du mouvement homosexuel en France. Il a tenté toute sa vie de réconcilier marxisme et anarchisme, notamment dans « Ni Dieu ni Maître »."], "en": ["Libertarian communism", "Anti-colonial writer and pioneer of the gay movement in France. He spent his life trying to reconcile Marxism and anarchism, notably in “No Gods No Masters”."]},
+{"w": "Michael Parenti", "nom": "Michael Parenti", "c": "G", "fr": ["Marxiste", "Politologue américain et conférencier fougueux, connu pour « Blackshirts and Reds » et sa critique marxiste des médias et de l'impérialisme."], "en": ["Marxist", "American political scientist and fiery lecturer, known for “Blackshirts and Reds” and his Marxist critique of the media and imperialism."]},
+{"w": "Grace Lee Boggs", "nom": "Grace Lee Boggs", "c": "G", "fr": ["Militante de Detroit", "Docteure en philosophie, compagne de route de C. L. R. James, puis militante des droits civiques et de quartier à Detroit. Elle militait encore à un âge où d'autres ont renoncé à la télécommande."], "en": ["Detroit activist", "PhD in philosophy, political companion of C. L. R. James, then a civil rights and neighbourhood activist in Detroit. She was still campaigning at an age when others give up on the remote control."]},
+{"w": "Silvia Federici", "nom": "Silvia Federici", "c": "G", "fr": ["Féminisme marxiste", "Autrice de « Caliban et la Sorcière » et cofondatrice de la campagne pour un salaire au travail ménager dans les années 1970."], "en": ["Marxist feminism", "Author of “Caliban and the Witch” and co-founder of the Wages for Housework campaign in the 1970s."]},
+{"w": "Andreas Malm", "nom": "Andreas Malm", "c": "G", "fr": ["Écologie marxiste", "Universitaire suédois, auteur de « L'Anthropocène contre l'histoire » et de « Comment saboter un pipeline ». Le titre du second donne un indice."], "en": ["Marxist ecology", "Swedish academic, author of “Fossil Capital” and “How to Blow Up a Pipeline”. The second title is something of a clue."]},
+{"w": "Erik Olin Wright", "nom": "Erik Olin Wright", "c": "G", "fr": ["Marxisme analytique", "Sociologue des classes sociales. Son projet des « utopies réelles » recense ce qui existe déjà d'alternatif au capitalisme, de Wikipédia aux coopératives."], "en": ["Analytical Marxism", "Sociologist of social class. His “Real Utopias” project maps the alternatives to capitalism that already exist, from Wikipedia to worker co-ops."]},
+{"w": "Ernest Mandel", "nom": "Ernest Mandel", "c": "G", "fr": ["Trotskiste", "Économiste belge et longtemps principal dirigeant de la Quatrième Internationale. Il a aussi écrit une histoire sociale du roman policier."], "en": ["Trotskyist", "Belgian economist and for years the main leader of the Fourth International. He also wrote a social history of the crime novel."]},
+{"w": "Domenico Losurdo", "nom": "Domenico Losurdo", "c": "G", "fr": ["Communiste italien", "Philosophe marxiste, spécialiste de Hegel. Sa « Contre-histoire du libéralisme » insiste sur le lien entre penseurs libéraux et esclavage."], "en": ["Italian communist", "Marxist philosopher and Hegel specialist. His “Liberalism: A Counter-History” dwells on the links between liberal thinkers and slavery."]},
+{"w": "Kohei Saito", "nom": "Kohei Saito", "c": "G", "fr": ["Communisme de décroissance", "Philosophe japonais. Son essai marxiste sur le climat est devenu un best-seller inattendu au Japon, vendu à des centaines de milliers d'exemplaires."], "en": ["Degrowth communism", "Japanese philosopher. His Marxist essay on the climate became a surprise best-seller in Japan, with hundreds of thousands of copies sold."]},
+{"w": "Daniel Bensaïd", "nom": "Daniel Bensaïd", "c": "G", "fr": ["Trotskiste", "Philosophe, acteur de Mai 68 et cofondateur de la Ligue communiste, future LCR. Une grande figure du trotskisme français, connue surtout de ceux qui ont fini une réunion."], "en": ["Trotskyist", "Philosopher, May 1968 activist and co-founder of the Communist League, later the LCR. A great figure of French Trotskyism, known mostly to people who sat through a whole meeting."]},
+{"w": "C. L. R. James", "nom": "C. L. R. James", "c": "G", "fr": ["Marxisme anticolonial", "Écrivain trinidadien, auteur des « Jacobins noirs » sur la révolution haïtienne. Également chroniqueur de cricket, et auteur d'un des livres les plus admirés sur ce sport."], "en": ["Anti-colonial Marxism", "Trinidadian writer, author of “The Black Jacobins” on the Haitian Revolution. Also a cricket reporter, and author of one of the most admired books on the sport."]},
+{"w": "Harry Braverman", "nom": "Harry Braverman", "c": "G", "fr": ["Marxiste", "Ouvrier du métal devenu éditeur à Monthly Review Press. « Travail et capitalisme monopoliste » explique comment le management vide le travail de ses savoir-faire."], "en": ["Marxist", "Metalworker turned publisher at Monthly Review Press. “Labor and Monopoly Capital” explains how management drains the skill out of work."]},
+{"w": "Anton Pannekoek", "nom": "Anton Pannekoek", "c": "G", "fr": ["Communisme de conseils", "Astronome réputé, fondateur de l'institut d'astronomie d'Amsterdam. Et, en parallèle, l'un des grands théoriciens du communisme de conseils, critiqué par Lénine en personne."], "en": ["Council communism", "A distinguished astronomer who founded Amsterdam's astronomical institute. And, on the side, one of the great theorists of council communism, criticised by Lenin in person."]},
+{"w": "Dorothy Day", "nom": "Dorothy Day", "c": "G", "fr": ["Anarchisme chrétien", "Air de grand-mère de sacristie. Fondatrice du Catholic Worker, pacifiste et anarchiste, arrêtée plusieurs fois. L'Église a ouvert sa cause de béatification."], "en": ["Christian anarchism", "Looks like she arranges the church flowers. Founder of the Catholic Worker, pacifist and anarchist, arrested several times. The Church has opened her cause for sainthood."]},
+{"w": "Camilo Torres Restrepo", "nom": "Camilo Torres Restrepo", "c": "G", "fr": ["Prêtre guérillero", "Prêtre et sociologue colombien. Convaincu que l'amour du prochain exigeait la révolution, il rejoint la guérilla de l'ELN et meurt à son premier combat, en 1966."], "en": ["Guerrilla priest", "Colombian priest and sociologist. Convinced that loving thy neighbour required a revolution, he joined the ELN guerrillas and died in his first battle, in 1966."]},
+{"w": "Ernst Bloch", "nom": "Ernst Bloch", "c": "G", "fr": ["Philosophe marxiste", "Le philosophe de l'utopie, auteur du « Principe espérance ». Installé en Allemagne de l'Est, il finit par s'y brouiller avec le régime et passe à l'Ouest."], "en": ["Marxist philosopher", "The philosopher of utopia, author of “The Principle of Hope”. He settled in East Germany, fell out with the regime and moved to the West."]},
+{"w": "Michael Löwy", "nom": "Michael Löwy", "c": "G", "fr": ["Écosocialisme", "Sociologue franco-brésilien, spécialiste de Marx, de Walter Benjamin et de la théologie de la libération. Coauteur d'un manifeste écosocialiste international."], "en": ["Ecosocialism", "French-Brazilian sociologist, expert on Marx, Walter Benjamin and liberation theology. Co-author of an international ecosocialist manifesto."]},
+{"w": "Nancy Fraser", "nom": "Nancy Fraser", "c": "G", "fr": ["Féminisme socialiste", "Philosophe américaine, coautrice de « Féminisme pour les 99 % ». Elle critique un féminisme qui se contenterait de briser le plafond de verre des cadres dirigeantes."], "en": ["Socialist feminism", "American philosopher, co-author of “Feminism for the 99%”. She criticises a feminism content with breaking the glass ceiling for executives."]},
+{"w": "Jodi Dean", "nom": "Jodi Dean", "c": "G", "fr": ["Communiste", "Politologue américaine, autrice de « The Communist Horizon ». Dans ce livre, elle propose de ne plus avoir honte du mot « communisme »."], "en": ["Communist", "American political theorist, author of “The Communist Horizon”, in which she suggests we stop being embarrassed by the word “communism”."]},
+{"w": "Vivek Chibber", "nom": "Vivek Chibber", "c": "G", "fr": ["Marxiste", "Sociologue à New York University. Il s'est fait connaître en critiquant les études postcoloniales… depuis la gauche, au nom de l'analyse de classe."], "en": ["Marxist", "Sociologist at New York University. He made his name criticising postcolonial studies… from the left, in the name of class analysis."]},
+{"w": "Ernesto Cardenal", "nom": "Ernesto Cardenal", "c": "G", "fr": ["Théologie de la libération", "Prêtre et poète nicaraguayen, ministre de la Culture des sandinistes. Jean-Paul II l'a publiquement réprimandé sur le tarmac de Managua en 1983."], "en": ["Liberation theology", "Nicaraguan priest and poet, Minister of Culture under the Sandinistas. John Paul II publicly scolded him on the tarmac in Managua in 1983."]},
+{"w": "Paul Lafargue", "nom": "Paul Lafargue", "c": "G", "fr": ["Le Droit à la paresse", "Gendre de Karl Marx et introducteur du marxisme en France. Son pamphlet propose de ne travailler que trois heures par jour."], "en": ["The Right to Be Lazy", "Karl Marx's son-in-law, who brought Marxism to France. His pamphlet suggests working only three hours a day."]},
+{"w": "Voltairine de Cleyre", "nom": "Voltairine de Cleyre", "c": "G", "fr": ["Anarchisme féministe", "Prénommée en hommage à Voltaire puis éduquée au couvent, elle en sort libre-penseuse et devient une grande oratrice de l'anarchisme américain."], "en": ["Anarchist feminism", "Named after Voltaire, then educated in a convent, she came out a freethinker and became a great orator of American anarchism."]},
+{"w": "Bhaskar Sunkara", "nom": "Bhaskar Sunkara", "c": "G", "fr": ["Socialisme démocratique", "Fondateur du magazine Jacobin, qu'il a lancé alors qu'il était encore étudiant. Il a été vice-président des Democratic Socialists of America."], "en": ["Democratic socialism", "Founder of Jacobin magazine, which he launched while still a student. A former vice-chair of the Democratic Socialists of America."]},
+{"w": "Adolph L. Reed Jr.", "nom": "Adolph Reed Jr.", "c": "G", "fr": ["Gauche de classe", "Politologue américain marxiste. Il reproche à une partie de la gauche de parler d'identités au lieu de parler de classes, ce qui lui vaut des ennemis dans son propre camp."], "en": ["Class-first left", "American Marxist political scientist. He accuses part of the left of talking about identity instead of class, which earns him enemies on his own side."]},
+{"w": "Raymond Williams", "nom": "Raymond Williams", "c": "G", "fr": ["Nouvelle Gauche", "Fils de cheminot gallois, pionnier des études culturelles et figure de la Nouvelle Gauche britannique. Ses livres analysent la culture comme un terrain politique."], "en": ["New Left", "Son of a Welsh railway signalman, pioneer of cultural studies and a figure of the British New Left. His books treat culture as political ground."]}
+];
+
+/*<sources> Cette partie est aussi lue par scripts/maj.mjs : une seule liste pour le site et la mise a jour.
+   Format : [identifiant Wikidata, nom francais, nom anglais, "i" si c'est un courant d'idees et non un parti] */
+const DEPART_G = [
+ ["Q170972", "Parti socialiste", "Socialist Party (France)"],
+ ["Q192821", "Parti communiste français", "French Communist Party"],
+ ["Q27978402", "La France insoumise", "La France insoumise"],
+ ["Q49768", "SPD (Allemagne)", "SPD (Germany)"],
+ ["Q49764", "Die Linke (Allemagne)", "Die Linke (Germany)"],
+ ["Q49766", "Les Verts (Allemagne)", "The Greens (Germany)"],
+ ["Q138198", "PSOE (Espagne)", "PSOE (Spain)"],
+ ["Q16059622", "Podemos (Espagne)", "Podemos (Spain)"],
+ ["Q461886", "Parti communiste italien", "Italian Communist Party"],
+ ["Q9630", "Parti travailliste (Royaume-Uni)", "Labour Party (UK)"],
+ ["Q303745", "Parti socialiste suisse", "Social Democratic Party of Switzerland"],
+ ["Q130765", "Nouveau Parti démocratique (Canada)", "New Democratic Party (Canada)"],
+ ["Q105112", "Sociaux-démocrates (Suède)", "Social Democrats (Sweden)"],
+ ["Q150068", "Gauche républicaine de Catalogne", "Republican Left of Catalonia"],
+ ["Q667680", "Gauche verte (Pays-Bas)", "GreenLeft (Netherlands)"],
+ ["Q308714", "Parti communiste des États-Unis", "Communist Party USA"]
+];
+const DEPART_D = [
+ ["Q20012759", "Les Républicains", "The Republicans (France)"],
+ ["Q173152", "UMP", "UMP (France)"],
+ ["Q205150", "Rassemblement national", "National Rally (France)"],
+ ["Q9626", "Parti conservateur (Royaume-Uni)", "Conservative Party (UK)"],
+ ["Q29468", "Parti républicain (États-Unis)", "Republican Party (US)"],
+ ["Q185088", "Parti populaire (Espagne)", "People's Party (Spain)"],
+ ["Q15630787", "Vox (Espagne)", "Vox (Spain)"],
+ ["Q131692", "FPÖ (Autriche)", "FPÖ (Austria)"],
+ ["Q186867", "ÖVP (Autriche)", "ÖVP (Austria)"],
+ ["Q1757843", "Frères d'Italie", "Brothers of Italy"],
+ ["Q215350", "Forza Italia", "Forza Italia"],
+ ["Q6721203", "AfD (Allemagne)", "AfD (Germany)"],
+ ["Q47750", "Ligue du Nord (Italie)", "Northern League (Italy)"],
+ ["Q488523", "Parti conservateur du Canada", "Conservative Party of Canada"],
+ ["Q385258", "UDC (Suisse)", "Swiss People's Party"],
+ ["Q682990", "Vlaams Belang (Belgique)", "Vlaams Belang (Belgium)"],
+ ["Q28982", "N-VA (Belgique)", "N-VA (Belgium)"],
+ ["Q504069", "Démocrates de Suède", "Sweden Democrats"],
+ ["Q156874", "Droit et justice (Pologne)", "Law and Justice (Poland)"],
+ ["Q187009", "Likoud (Israël)", "Likud (Israel)"]
+];
+const SUITE_G = [
+ ["Q6199", "Anarchisme", "Anarchism", "i"],
+ ["Q655611", "Ecolo (Belgique)", "Ecolo (Belgium)"],
+ ["Q2660011", "Québec solidaire", "Québec solidaire"],
+ ["Q881698", "Blanquisme", "Blanquism", "i"],
+ ["Q613786", "Les Écologistes (EELV)", "The Ecologists (France)"],
+ ["Q925616", "Parti du travail de Belgique", "Workers' Party of Belgium"],
+ ["Q950356", "Parti québécois", "Parti Québécois"],
+ ["Q6186", "Communisme", "Communism", "i"],
+ ["Q659739", "Les Verts (Suisse)", "Green Party of Switzerland"],
+ ["Q922707", "Parti de gauche", "Left Party (France)"],
+ ["Q645787", "Parti socialiste (Belgique)", "Socialist Party (Belgium)"],
+ ["Q188993", "Anarcho-syndicalisme", "Anarcho-syndicalism", "i"],
+ ["Q427965", "Parti radical de gauche", "Radical Party of the Left (France)"],
+ ["Q735105", "Bloc québécois", "Bloc Québécois"],
+ ["Q1332068", "SFIO", "SFIO (France)"],
+ ["Q743390", "Les Verts (France)", "The Greens (France)"],
+ ["Q7264", "Marxisme", "Marxism", "i"],
+ ["Q862828", "PSU", "PSU (France)"],
+ ["Q939354", "Vooruit (Belgique)", "Vooruit (Belgium)"],
+ ["Q47729", "Parti démocrate (Italie)", "Democratic Party (Italy)"],
+ ["Q18355989", "Fouriérisme", "Fourierism", "i"],
+ ["Q862627", "LCR", "LCR (France)"],
+ ["Q661771", "Parti suisse du travail", "Swiss Party of Labour"],
+ ["Q919052", "NPD de la Colombie-Britannique", "British Columbia NDP"],
+ ["Q181133", "Trotskisme", "Trotskyism", "i"],
+ ["Q1045425", "NPA", "New Anticapitalist Party (France)"],
+ ["Q513521", "Groen (Belgique)", "Groen (Belgium)"],
+ ["Q478811", "Parti communiste d'Espagne", "Communist Party of Spain"],
+ ["Q188670", "Communisme libertaire", "Libertarian communism", "i"],
+ ["Q870667", "Lutte ouvrière", "Lutte Ouvrière (France)"],
+ ["Q1070311", "Parti ouvrier socialiste luxembourgeois", "Luxembourg Socialist Workers' Party"],
+ ["Q212101", "Sociaux-démocrates (Danemark)", "Social Democrats (Denmark)"],
+ ["Q3099339", "Gauche prolétarienne", "Proletarian Left (France)"],
+ ["Q827589", "NPD de l'Ontario", "Ontario NDP"],
+ ["Q222897", "SYRIZA (Grèce)", "Syriza (Greece)"],
+ ["Q537850", "Parti communiste de Belgique", "Communist Party of Belgium"],
+ ["Q753223", "Parti socialiste hongrois", "Hungarian Socialist Party"],
+ ["Q615603", "Parti populaire socialiste (Danemark)", "Green Left (Denmark)"],
+ ["Q2160378", "Parti communiste du Canada", "Communist Party of Canada"],
+ ["Q623740", "Izquierda Unida (Espagne)", "United Left (Spain)"]
+];
+const SUITE_D = [
+ ["Q1052584", "RPR", "RPR (France)"],
+ ["Q943197", "Royalisme", "Royalism", "i"],
+ ["Q2348226", "Coalition avenir Québec", "Coalition Avenir Québec"],
+ ["Q761433", "CNIP", "CNIP (France)"],
+ ["Q202638", "PLR (Suisse)", "FDP.The Liberals (Switzerland)"],
+ ["Q109932430", "Reconquête", "Reconquête (France)"],
+ ["Q216669", "Monarchisme", "Monarchism", "i"],
+ ["Q826977", "Progressistes-conservateurs de l'Ontario", "Progressive Conservatives (Ontario)"],
+ ["Q686372", "Démocratie libérale", "Liberal Democracy (France)"],
+ ["Q1160192", "Anders, ex-Open VLD (Belgique)", "Anders, formerly Open VLD (Belgium)"],
+ ["Q1126102", "Mouvement social italien", "Italian Social Movement"],
+ ["Q654863", "Mouvance identitaire", "Identitarian movement", "i"],
+ ["Q12962", "Debout la France", "Debout la France"],
+ ["Q1292617", "Parti progressiste-conservateur du Canada", "Progressive Conservative Party of Canada"],
+ ["Q877884", "Légitimisme", "Legitimism", "i"],
+ ["Q223153", "Nouvelle Démocratie (Grèce)", "New Democracy (Greece)"],
+ ["Q1904825", "UDR", "UDR (France)"],
+ ["Q870654", "Mouvement pour la France", "Movement for France"],
+ ["Q343735", "Action démocratique du Québec", "Action démocratique du Québec"],
+ ["Q7169", "Conservatisme", "Conservatism", "i"],
+ ["Q7223378", "UNR", "UNR (France)"],
+ ["Q1344670", "Parti chrétien-social (Luxembourg)", "Christian Social People's Party (Luxembourg)"],
+ ["Q127038760", "UDR (2024)", "UDR (France, 2024)"],
+ ["Q192424", "Anarcho-capitalisme", "Anarcho-capitalism", "i"],
+ ["Q1469596", "MNR", "National Republican Movement (France)"],
+ ["Q902619", "Parti populaire conservateur (Danemark)", "Conservative People's Party (Denmark)"],
+ ["Q868850", "Les Identitaires", "Les Identitaires (France)"],
+ ["Q239333", "VVD (Pays-Bas)", "VVD (Netherlands)"],
+ ["Q31838499", "Trumpisme", "Trumpism", "i"],
+ ["Q662849", "Alliance nationale (Italie)", "National Alliance (Italy)"],
+ ["Q507170", "Parti populaire danois", "Danish People's Party"],
+ ["Q387006", "Fidesz (Hongrie)", "Fidesz (Hungary)"],
+ ["Q851087", "PAN (Mexique)", "PAN (Mexico)"],
+ ["Q178598", "Libertarianisme", "Libertarianism", "i"],
+ ["Q241149", "Parti libéral australien", "Liberal Party of Australia"],
+ ["Q63645885", "Chega (Portugal)", "Chega (Portugal)"],
+ ["Q10647", "UKIP", "UKIP"],
+ ["Q47720", "Peuple de la liberté (Italie)", "The People of Freedom (Italy)"],
+ ["Q2225652", "Parti de la Saskatchewan", "Saskatchewan Party"],
+ ["Q204716", "Parti national de Nouvelle-Zélande", "New Zealand National Party"]
+];
+const CAMP_G = {Q2118395: 1}, CAMP_D = {Q107877569: 1}, NOMS = {Q2118395: ["Parti communiste algérien", "Algerian Communist Party"], Q107877569: ["Front national", "National Front (France)"]};
+for (const x of [...DEPART_G, ...SUITE_G]) { CAMP_G[x[0]] = 1; NOMS[x[0]] = [x[1], x[2]] }
+for (const x of [...DEPART_D, ...SUITE_D]) { CAMP_D[x[0]] = 1; NOMS[x[0]] = [x[1], x[2]] }
+const EXCLUS = [];                        // identifiants Wikidata a ne jamais afficher, ex. ["Q123"]
+const LIENS_MAX = 5, LIENS_PLAFOND = 15;   // nb max. d'editions de Wikipedia : au-dela, trop connu
+const DEBUT = Date.UTC(2026, 11, 30), JOUR_MS = 864e5, REPASSE = 30 * JOUR_MS;
+
+/* Sources de depart, puis une de gauche et une de droite de plus chaque jour.
+   Listes epuisees : on repasse sur tout en acceptant des gens un peu plus connus. */
+function programme(jour) {
+  const t = {}, poser = (x, camp, seuil) => { if (!t[x[0]] || t[x[0]].seuil < seuil) t[x[0]] = {id: x[0], camp, idee: x[3] === "i", seuil} };
+  for (let k = 0; k < Math.max(DEPART_G.length, DEPART_D.length); k++) { if (DEPART_G[k]) poser(DEPART_G[k], "G", LIENS_MAX); if (DEPART_D[k]) poser(DEPART_D[k], "D", LIENS_MAX) }
+  for (const [suite, tout, camp] of [[SUITE_G, [...DEPART_G, ...SUITE_G], "G"], [SUITE_D, [...DEPART_D, ...SUITE_D], "D"]])
+    for (let j = 1; j <= jour; j++) {
+      if (j <= suite.length) { poser(suite[j - 1], camp, LIENS_MAX); continue }
+      const k = j - suite.length - 1;
+      poser(tout[k % tout.length], camp, Math.min(LIENS_PLAFOND, LIENS_MAX + 2 * (1 + Math.floor(k / tout.length))));
+    }
+  return Object.values(t);
+}
+const cle = x => x.id + ":" + x.seuil;
+const aFaire = faits => programme(Math.max(1, Math.floor((Date.now() - DEBUT) / JOUR_MS))).filter(x => !(Date.now() - faits[cle(x)] < REPASSE));
+const MOTS = v => `(GROUP_CONCAT(DISTINCT STRAFTER(STR(?${v}),"entity/");separator=" ") AS ?${v}s)`;
+const TITRES = `?art schema:about ?p; schema:isPartOf <https://fr.wikipedia.org/>; schema:name ?t.
+ OPTIONAL { ?ae schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?e } } GROUP BY ?p LIMIT 800`;
+// L'ordre des lignes compte : autrement, les gros partis depassent le temps limite de Wikidata.
+const adresse = x => "https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(
+`SELECT ?p (SAMPLE(?i) AS ?img) (SAMPLE(?t) AS ?title) (SAMPLE(?e) AS ?en) ${MOTS("q")} ` + (x.idee
+? `${MOTS("k")} WHERE { ?p wdt:P1142 wd:${x.id}; wdt:P31 wd:Q5; wdt:P18 ?i; wikibase:sitelinks ?s; wdt:P1142 ?q. OPTIONAL { ?p wdt:P102 ?k } FILTER(?s<=${x.seuil + 3})
+ ` : `WHERE { ?p wdt:P102 wd:${x.id}; wdt:P18 ?i; wikibase:sitelinks ?s; wdt:P569 ?d; wdt:P102 ?q. FILTER(?s<=${x.seuil}) FILTER(?d>="1900-01-01T00:00:00Z"^^xsd:dateTime)
+ `) + TITRES);
+
+/* base : id -> {i:id, t:titre fr, e:titre en, p:[partis ou courants], f:fichier photo, c:camp} */
+function ranger(base, lignes, x) {
+  const bons = x.camp === "G" ? CAMP_G : CAMP_D, autres = x.camp === "G" ? CAMP_D : CAMP_G, mots = v => v ? v.value.split(" ").filter(Boolean) : [];
+  for (const b of lignes) {
+    if (!b.p || !b.img || !b.title) continue;
+    const id = b.p.value.split("/").pop(), qs = [...mots(b.qs), ...mots(b.ks)];
+    if (EXCLUS.includes(id) || qs.some(q => autres[q])) { delete base[id]; continue }     // retire, ou a connu les deux bords
+    if (!x.idee && !qs.every(q => bons[q])) continue;              // centre ou parti inconnu
+    const p = [...new Set([...(base[id]?.p || []), ...qs.filter(q => bons[q])])];
+    base[id] = {i: id, t: b.title.value, ...(b.en && {e: b.en.value}), p, f: decodeURIComponent(b.img.value.split("/").pop()), c: x.camp};
+  }
+}
+/*</sources>*/
+
+/* ============ TEXTES ============ */
+const T = {
+fr: {titre: `<span class="a">Gauchiste</span> ou <span class="b">Droitard</span> ?`, page: "Gauchiste ou Droitard ?", G: "Gauchiste", D: "Droitard", suivant: "Suivant", serie: "Série", record: "record",
+ attente: "On dépouille le prochain dossier…", panne: "Impossible de charger les dossiers. Vérifiez votre connexion internet.", encore: "Réessayer", alt: "Portrait à deviner",
+ plus: "En savoir plus", texte: "Texte : Wikipédia (CC BY-SA)", photo: "Crédit photo", pied: "« Gauchiste » = de gauche, « Droitard » = de droite, au sens le plus large.",
+ bravo: ["Gagné. Le délit de faciès a encore frappé.","Bien vu. Les Renseignements généraux recrutent.","Exact. Vous avez l'œil, ou de la chance.","Oui ! Aucune fiche S ne vous résiste.","Correct. C'est presque inquiétant.","Juste. Vous devez être pénible aux repas de famille."],
+ rate: ["Perdu. L'habit ne fait pas le militant.","Raté. Le préjugé, c'est un métier.","Eh non. Vous venez de vexer deux camps à la fois.","À côté. Votre radar politique est à réviser.","Faux. Un tract vous sera envoyé.","Manqué. C'est exactement pour ça que ce jeu existe."]},
+en: {titre: `<span class="a">Lefty</span> or <span class="b">Righty</span>?`, page: "Lefty or Righty?", G: "Lefty", D: "Righty", suivant: "Next", serie: "Streak", record: "best",
+ attente: "Digging out the next file…", panne: "Could not load the files. Check your internet connection.", encore: "Try again", alt: "Portrait to guess",
+ plus: "Read more", texte: "Text: Wikipedia (CC BY-SA)", photo: "Photo credit", pied: "“Lefty” = left-wing, “Righty” = right-wing, in the broadest sense.",
+ bravo: ["Correct. Never let a good stereotype go to waste.","Well spotted. The intelligence services are hiring.","Right. You have a keen eye, or dumb luck.","Yes! No one's voting record is safe from you.","Correct. It's almost worrying.","Spot on. You must be unbearable at Christmas dinner."],
+ rate: ["Wrong. Don't judge an activist by their cover.","Missed. Prejudice takes practice.","Nope. You just offended both sides at once.","Way off. Your political radar needs a service.","Wrong. A leaflet is on its way to you.","Missed. This is exactly why the game exists."]}
+};
+
+/* ============ OUTILS ============ */
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hasard = a => a[Math.floor(Math.random() * a.length)];
+const lire = (k, def) => { try { return JSON.parse(localStorage.getItem("god-v1" + k)) ?? def } catch { return def } };
+const ecrire = (k, v) => { try { localStorage.setItem("god-v1" + k, JSON.stringify(v)) } catch {} };
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function json(url, ms = 65000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, {signal: c.signal}); if (!r.ok) throw Error(r.status); return await r.json() } finally { clearTimeout(t) }
+}
+const wiki = (l, p) => json(`https://${l}.wikipedia.org/w/api.php?` + new URLSearchParams({action: "query", format: "json", formatversion: 2, origin: "*", redirects: 1, ...p}), 20000);
+const page = (l, t) => `https://${l}.wikipedia.org/wiki/` + encodeURIComponent(t.replace(/ /g, "_"));
+const charge = src => new Promise((ok, ko) => { const i = new Image(), t = setTimeout(() => ko(Error("delai")), 20000); i.onload = () => { clearTimeout(t); ok() }; i.onerror = () => { clearTimeout(t); ko(Error("image")) }; i.src = src });
+let langue = lire("langue", /^fr/i.test(navigator.language) ? "fr" : "en");
+
+/* ============ BASE ============ */
+let base = {}, fini = false;
+const vus = new Set(lire("vus", []));
+async function chargerBase() {
+  if (/^http/.test(location.protocol)) {                     // en ligne : fichiers prepares par la tache quotidienne
+    json("data/fiches.json").then(l => MAIN.push(...l)).catch(() => {});
+    try { const b = await json("data/base.json"); if (b.gens.length) { for (const x of b.gens) base[x.i] = x; fini = true; return } } catch {}
+  }
+  const cache = lire("base3", null), faits = cache?.faits || {};   // fichier ouvert seul : le navigateur s'en charge
+  for (const x of cache?.gens || []) base[x.i] = x;
+  const file = aFaire(faits);
+  const ouvrier = async () => {
+    while (file.length) {
+      const x = file.shift();
+      for (let essai = 0; essai < 3; essai++) {
+        try { ranger(base, (await json(adresse(x))).results.bindings, x); faits[cle(x)] = Date.now(); break } catch { await pause(1500 * (essai + 1)) }
+      }
+      if (Object.keys(base).length) ecrire("base3", {gens: Object.values(base), faits});
+    }
+  };
+  await Promise.all([ouvrier(), ouvrier(), ouvrier()]); fini = true;
+}
+
+/* ============ TIRAGE ============ */
+const VUES_MAX = 120;         // consultations par jour max. de la page francaise
+const CENTRE = /La République en marche|Renaissance \(parti|membre de Renaissance|Mouvement démocrate|Territoires de progrès|Horizons \(parti|membre d.Horizons/i;
+const TXT_G = /socialiste|communiste|France insoumise|travailliste|Europe Écologie|Podemos/i;
+const TXT_D = /Front national|Rassemblement national|Les Républicains|des Républicains|Union pour un mouvement populaire|Rassemblement pour la République|Reconquête|Parti conservateur|Parti populaire(?! socialiste)|Reform UK/i;
+const SOMBRE = /meurtr|assassin|terroris|pédo|viol[se ,.]|agression|suicid|génocid|murder|terroris|paedo|pedo|\brape|assault|genocid/i;   // on garde un ton leger
+let photos = {};
+async function chargerPhotos(l) {
+  const j = await wiki("en", {prop: "pageimages|langlinks", piprop: "thumbnail|name", pithumbsize: 500, pilimit: "max", lllang: "fr", lllimit: "max", titles: l.map(x => x.w).join("|")});
+  const alias = {}; for (const r of [...(j.query.normalized || []), ...(j.query.redirects || [])]) alias[r.from] = r.to;
+  const pages = Object.fromEntries(j.query.pages.map(p => [p.title, p]));
+  for (const x of l) { const n = alias[x.w] || x.w, p = pages[alias[n] || n]; photos[x.w] = p?.thumbnail ? {src: p.thumbnail.source, f: p.pageimage, fr: p.langlinks?.[0]?.title} : null }
+}
+async function carteMain(camp) {
+  const libres = MAIN.filter(x => x.c === camp && !vus.has("m:" + x.w) && photos[x.w] !== null);
+  if (!libres.length) return null;
+  const x = hasard(libres);
+  if (!photos[x.w]) await chargerPhotos([x, ...MAIN.filter(y => y !== x && photos[y.w] === undefined)].slice(0, 40));
+  const ph = photos[x.w]; if (!ph) return null;
+  await charge(ph.src);
+  return {id: "m:" + x.w, camp, nom: x.nom, src: ph.src, f: ph.f, etiq: {fr: x.fr[0], en: x.en[0]}, bio: {fr: x.fr[1], en: x.en[1]}, lien: {fr: ph.fr ? page("fr", ph.fr) : page("en", x.w), en: page("en", x.w)}};
+}
+const resume = (l, t) => wiki(l, {prop: "extracts", exintro: 1, explaintext: 1, titles: t}).then(j => couper(j.query.pages[0].extract || ""));
+function couper(t, n = 520) { t = t.replace(/\s+/g, " ").trim(); if (t.length <= n) return t; const c = t.slice(0, n), i = c.lastIndexOf(". "); return i > 180 ? c.slice(0, i + 1) : c.slice(0, c.lastIndexOf(" ")) + "…" }
+async function carteBase(camp, l) {
+  const partis = {};
+  for (const x of Object.values(base)) if (x.c === camp && !vus.has(x.i) && (l === "fr" || x.e)) (partis[x.p[0]] ??= []).push(x);
+  const cles = Object.keys(partis); if (!cles.length) return null;
+  let r = Math.random() * cles.reduce((s, k) => s + Math.sqrt(partis[k].length), 0), k = cles[0];   // racine : les gros partis n'ecrasent pas les petits
+  for (const c of cles) { r -= Math.sqrt(partis[c].length); if (r <= 0) { k = c; break } }
+  const x = hasard(partis[k]);
+  const [j, en] = await Promise.all([wiki("fr", {prop: "extracts|categories|pageviews", clshow: "!hidden", cllimit: "max", exintro: 1, explaintext: 1, pvipdays: 30, titles: x.t}), l === "en" ? resume("en", x.e) : undefined]);
+  vus.add(x.i);
+  const p = j.query.pages[0], fr = couper(p.extract || ""), tout = (p.extract || "") + " " + (p.categories || []).map(c => c.title).join(" ");
+  const v = Object.values(p.pageviews || {}).filter(n => n != null), vues = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, texte = l === "en" ? en : fr;
+  if (texte.length < 100 || vues > VUES_MAX || CENTRE.test(tout) || SOMBRE.test(tout + " " + (en || "")) || (camp === "G" ? TXT_D : TXT_G).test(tout)) return null;
+  const src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(x.f) + "?width=500";
+  await charge(src);
+  const nomPartis = i => x.p.map(q => NOMS[q]?.[i]).filter(Boolean).join(", ");
+  return {id: x.i, camp, wiki: true, titreEn: x.e, nom: x.t.replace(/ \([^)]*\)$/, ""), src, f: x.f, etiq: {fr: nomPartis(0), en: nomPartis(1)}, bio: {fr, en}, lien: {fr: page("fr", x.t), en: page(x.e ? "en" : "fr", x.e || x.t)}};
+}
+async function tirer(l) {
+  let pannes = 0;
+  for (let essai = 0; essai < 60 && pannes < 6; essai++) {
+    const camp = Math.random() < .5 ? "G" : "D";
+    try {
+      const main = Math.random() < .25 || !Object.keys(base).length, c = main ? await carteMain(camp) || await carteBase(camp, l) : await carteBase(camp, l);
+      if (c) { if (vus.has(c.id) && !c.wiki) continue; vus.add(c.id); return c }
+      if (!MAIN.some(x => x.c === camp && !vus.has("m:" + x.w) && photos[x.w] !== null) && !Object.values(base).some(x => x.c === camp && !vus.has(x.i) && (l === "fr" || x.e))) { if (fini) vus.clear(); else await pause(500) }
+    } catch { pannes++; await pause(400) }
+  }
+  return null;
+}
+let avance = [];
+const reserver = () => { while (avance.length < 2) avance.push(tirer(langue)) };
+const suivante = async () => { reserver(); const c = await avance.shift(); reserver(); return c };
+
+/* ============ JEU ============ */
+let carte = null, reponse = null, blague = 0, tirage = 0;
+const S = {pts: 0, n: 0, serie: 0, record: lire("record", 0)};
+function habiller() {
+  const t = T[langue]; document.documentElement.lang = langue; document.title = t.page; $("#titre").innerHTML = t.titre; $("#pied").textContent = t.pied;
+  document.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === langue));
+  $("#score").innerHTML = `<span>${S.pts} / ${S.n}</span><span>${t.serie} : ${S.serie}${S.record ? ` (${t.record} : ${S.record})` : ""}</span>`.replace(/ :/g, langue === "en" ? ":" : "\u00a0:");
+}
+function dessiner(anime) {
+  habiller(); const t = T[langue], c = carte;
+  if (!c) return;
+  const col = c.camp === "G" ? "var(--g)" : "var(--d)", ok = reponse === c.camp;
+  app.innerHTML = `<div class="bulletin"><div class="photo"><img src="${esc(c.src)}" alt="${t.alt}"></div><h2>${esc(c.nom)}</h2>` + (!reponse
+   ? `<div class="duo"><button class="btn g" id="bg">${t.G}</button><button class="btn d" id="bd">${t.D}</button></div>`
+   : `<div class="tampon" style="color:${col}${anime ? "" : ";animation:none"}">${t[c.camp]}</div><span class="etiq" style="background:${col}">${esc(c.etiq[langue])}</span>
+  <p class="verdict">${ok ? "✓ " + t.bravo[blague] : "✗ " + t.rate[blague]}</p><p class="bio">${esc(c.bio[langue] || c.bio.fr || c.bio.en)}</p>
+  <p class="petit">${c.wiki ? t.texte + " · " : ""}<a href="${esc(c.lien[langue])}" target="_blank" rel="noopener">${t.plus}</a> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.f)}" target="_blank" rel="noopener">${t.photo}</a></p>
+  <button class="btn n" id="suiv">${t.suivant}</button>`) + `</div>`;
+  if (reponse) { $("#suiv").onclick = prochaine; if (anime) $("#suiv").focus({preventScroll: true}) }
+  else { $("#bg").onclick = () => repondre("G"); $("#bd").onclick = () => repondre("D") }
+}
+async function prochaine() {
+  const moi = ++tirage; carte = null; reponse = null; habiller();
+  const attente = setTimeout(() => { app.innerHTML = `<div class="bulletin attente">${T[langue].attente}</div>` }, app.innerHTML ? 150 : 0);
+  const c = await suivante(); clearTimeout(attente); if (moi !== tirage) return;
+  if (!c) { avance = []; app.innerHTML = `<div class="bulletin attente"><div>${T[langue].panne}</div><button class="btn n" id="re">${T[langue].encore}</button></div>`; $("#re").onclick = () => { if (!Object.keys(base).length && fini) { fini = false; chargerBase() } prochaine() }; return }
+  carte = c; dessiner(); scrollTo(0, 0);
+}
+function repondre(r) {
+  if (reponse || !carte) return; reponse = r; S.n++; blague = Math.floor(Math.random() * 6);
+  if (r === carte.camp) { S.pts++; S.serie++; if (S.serie > S.record) ecrire("record", S.record = S.serie) } else S.serie = 0;
+  ecrire("vus", [...vus]); dessiner(true);
+}
+async function changerLangue(l) {
+  if (l === langue) return; langue = l; ecrire("langue", l);
+  for (const p of avance) p.then(c => c && vus.delete(c.id)); avance = [];
+  if (!carte) return prochaine();
+  const c = carte; dessiner(); reserver();
+  if (c.wiki && !c.bio[l] && (l === "fr" || c.titreEn)) { try { c.bio[l] = await resume(l, l === "en" ? c.titreEn : c.nom); if (carte === c && reponse) dessiner() } catch {} }
+}
+document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => changerLangue(b.dataset.l));
+document.addEventListener("keydown", e => { if (e.repeat) return; if (e.key === "ArrowLeft") repondre("G"); else if (e.key === "ArrowRight") repondre("D") });
+const pret = chargerBase();
+Promise.race([pret, pause(/^http/.test(location.protocol) ? 4000 : 0)]).then(prochaine);
+</script>
+</body>
+</html>
